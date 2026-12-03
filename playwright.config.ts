@@ -1,57 +1,25 @@
-import { defineConfig, devices } from '@playwright/test'
-
-const port = 4321
-const baseURL = `http://127.0.0.1:${port}`
-
-// Opt-in for PR evidence runs: record every test and capture its final state.
-// Normal runs keep Playwright's default of recording only failures.
-const evidence = process.env.E2E_EVIDENCE === '1'
-const recording = (width: number, height: number) =>
-  evidence
-    ? {
-        video: { mode: 'on' as const, size: { width, height } },
-        screenshot: 'on' as const
-      }
-    : {}
-
-// The site is static: the suite builds it and serves dist/ with a small static
-// server, so every run tests exactly what the build produces. Astro's preview
-// command daemonises in non-interactive shells, so Playwright cannot supervise it.
+import { defineConfig } from '@playwright/test'
 export default defineConfig({
-  testDir: 'e2e',
-  fullyParallel: true,
+  testDir: './e2e',
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
-  reporter: [
-    ['list'],
-    ['html', { outputFolder: 'playwright-report', open: 'never' }]
-  ],
+  retries: 0,
+  reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL,
+    baseURL: 'http://127.0.0.1:44322',
+    screenshot: 'on',
+    video: process.env.E2E_EVIDENCE === '1' ? 'on' : 'off',
+    reducedMotion: 'reduce',
     trace: 'retain-on-failure'
   },
   projects: [
-    {
-      name: 'desktop',
-      use: {
-        ...devices['Desktop Chrome'],
-        viewport: { width: 1280, height: 800 },
-        ...recording(1280, 800)
-      }
-    },
-    {
-      name: 'mobile',
-      use: {
-        ...devices['Desktop Chrome'],
-        viewport: { width: 390, height: 844 },
-        ...recording(390, 844)
-      }
-    }
+    { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
+    { name: 'mobile', use: { viewport: { width: 390, height: 844 } } }
   ],
   webServer: {
-    command: 'bun run build && bun e2e/serve-dist.ts',
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000
+    command:
+      'bun run build && bunx --no-install astro preview --ignore-lock --host 127.0.0.1 --port 44322',
+    url: 'http://127.0.0.1:44322',
+    reuseExistingServer: false,
+    timeout: 120000
   }
 })
