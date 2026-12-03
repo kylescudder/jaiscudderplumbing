@@ -16,7 +16,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@astrojs/react": "5.0.6",
+    "@astrojs/react": "7.1.9",
     "@tailwindcss/vite": "4.3.3",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
