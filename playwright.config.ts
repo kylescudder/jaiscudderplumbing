@@ -7,6 +7,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:44322',
     screenshot: 'on',
+    video: process.env.E2E_EVIDENCE === '1' ? 'on' : 'off',
     reducedMotion: 'reduce',
     trace: 'retain-on-failure'
   },
