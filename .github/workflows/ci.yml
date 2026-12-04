@@ -16,9 +16,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Typecheck, build, check site and check formatting
+      - name: Typecheck, build, check site, check tests and check formatting
         run: |
-          docker run --rm -v "$PWD:/app" -w /app -e HUSKY=0 -e CI=true -e BUN_CONFIG_MAX_HTTP_REQUESTS=16 oven/bun:1.4.4@sha256:1d22548f177f4ff38e0c15baa3c2c46c6c2060ba2d1bc573bb4720b407548f1d sh -c 'bun install --frozen-lockfile --network-concurrency=16 && bun run typecheck && bun run build && bun run check:site && bun run format:check'
+          docker run --rm -v "$PWD:/app" -w /app -e HUSKY=0 -e CI=true -e BUN_CONFIG_MAX_HTTP_REQUESTS=16 oven/bun:1.4.4@sha256:1d22548f177f4ff38e0c15baa3c2c46c6c2060ba2d1bc573bb4720b407548f1d sh -c 'bun install --frozen-lockfile --network-concurrency=16 && bun run typecheck && bun run build && bun run check:site && bun run check:tests && bun run format:check'
       - name: Test deployment hooks
         run: python3 -B -m unittest discover -s deploy -p 'test_*.py' -v
       - name: Test webhook receiver
@@ -33,13 +33,16 @@ jobs:
           docker exec jaiscudderplumbing-jaiscudderplumbing-1 wget -qO- http://127.0.0.1:8080/healthz | grep -q "\"revision\":\"$GITHUB_SHA\""
           headers=$(docker exec jaiscudderplumbing-jaiscudderplumbing-1 wget -S -O /dev/null http://127.0.0.1:8080/ 2>&1)
           echo "$headers" | grep -qi "X-Jaiscudderplumbing-Revision: $GITHUB_SHA"
+          echo "$headers" | grep -qi 'Cache-Control: no-cache'
+          asset=$(docker exec jaiscudderplumbing-jaiscudderplumbing-1 wget -qO- http://127.0.0.1:8080/ | grep -o '/_astro/[^"]*\.css' | head -n 1)
+          docker exec jaiscudderplumbing-jaiscudderplumbing-1 wget -S -O /dev/null "http://127.0.0.1:8080$asset" 2>&1 | grep -qi 'Cache-Control: public, max-age=31536000, immutable'
           status=$(docker exec jaiscudderplumbing-jaiscudderplumbing-1 wget -S -O /dev/null http://127.0.0.1:8080/missing-page 2>&1 || true)
           echo "$status" | grep -q '404 Not Found'
 
   e2e:
     name: E2E tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,11 +54,15 @@ jobs:
         run: HUSKY=0 bun install --frozen-lockfile
       - name: Install Chromium
         run: bunx --no-install playwright install --with-deps chromium
-      - name: Run end-to-end tests
+      - name: Build production image
+        run: docker build -t jaiscudderplumbing:e2e --build-arg PLUMBING_REVISION="$GITHUB_SHA" .
+      # Runs the suite against Caddy in the production image, not a dev
+      # server, then fails on any failed, skipped, flaky or missing test.
+      - name: Run end-to-end tests against the production image
         run: |
           set -o pipefail
-          mkdir -p artifacts/e2e-ci
-          bun run test:e2e 2>&1 | tee artifacts/e2e-ci/run.log
+          mkdir -p artifacts/e2e
+          bun run test:e2e:image jaiscudderplumbing:e2e 2>&1 | tee artifacts/e2e/run.log
       - name: Save test reports and evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -65,4 +72,4 @@ jobs:
           path: |
             playwright-report/
             test-results/
-            artifacts/e2e-ci/
+            artifacts/e2e/

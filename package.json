@@ -13,7 +13,9 @@
     "prepare": "husky",
     "astro": "astro",
     "check:site": "bun deploy/check-site.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test && bun e2e/verify-results.ts",
+    "test:e2e:image": "bash scripts/e2e-against-image.sh",
+    "check:tests": "bun scripts/check-test-modifiers.ts"
   },
   "dependencies": {
     "@astrojs/react": "7.1.9",
