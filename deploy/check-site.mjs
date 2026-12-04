@@ -14,6 +14,9 @@ assert(
   'Wrong canonical URL'
 )
 assert(html.includes('<astro-island'), 'Interactive gallery was not built')
+const notFound = readFileSync(join(root, '404.html'), 'utf8')
+assert(notFound.includes('Page not found'), 'Missing page-not-found page')
+assert(notFound.includes('noindex'), 'Page-not-found page is indexable')
 
 function inspect(directory) {
   for (const name of readdirSync(directory)) {
@@ -31,5 +34,5 @@ function inspect(directory) {
 }
 inspect(root)
 console.log(
-  'Built page, canonical URL, contact links, gallery and asset references verified.'
+  'Built page, page-not-found page, canonical URL, contact links, gallery and asset references verified.'
 )

@@ -5,9 +5,14 @@ import { extname, join, normalize, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 // Serves the built site the way the production Caddyfile does: the exact file,
-// then its index.html, otherwise 404. Playwright runs it as the web server.
+// then its index.html, otherwise the site's 404 page with a 404 status.
+// Playwright runs it as the web server; CI runs the suite against the real
+// Caddy image instead (see .github/workflows/ci.yml).
 const root = fileURLToPath(new URL('../dist', import.meta.url))
-const port = Number(process.env.PORT ?? 4321)
+const port = Number(process.env.PORT)
+if (!Number.isInteger(port) || port <= 0) {
+  throw new Error('Set PORT to the port the site should be served on')
+}
 
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -47,8 +52,14 @@ createServer(async (request, response) => {
   const file = await resolveFile(pathname)
 
   if (!file) {
-    response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
-    response.end('Not Found')
+    const notFoundPage = join(root, '404.html')
+    if (await isFile(notFoundPage)) {
+      response.writeHead(404, { 'Content-Type': types['.html'] })
+      createReadStream(notFoundPage).pipe(response)
+    } else {
+      response.writeHead(404)
+      response.end()
+    }
     return
   }
 

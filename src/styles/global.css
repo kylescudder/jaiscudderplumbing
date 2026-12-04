@@ -3,3 +3,10 @@
 * {
   font-family: 'Roboto Slab', serif;
 }
+
+/* Keep section headings clear of the sticky navigation bar when jumping to
+   a section. A margin on the targets, unlike scroll-padding on the page,
+   does not make the browser scroll when focus moves to the sticky bar. */
+main [id] {
+  scroll-margin-top: 5rem;
+}

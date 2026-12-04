@@ -1,0 +1,41 @@
+---
+import Layout from '../layouts/Layout.astro'
+import { contactPoints } from '../data/contact-points.tsx'
+
+const phoneNumbers = contactPoints.filter((contact) => contact.type !== 'Email')
+---
+
+<Layout
+  title='Page not found - Jai Scudder Plumbing and Property Maintenance'
+  description='The page you were looking for could not be found.'
+  noindex
+>
+  <div class='container mx-auto px-4 py-16 text-center'>
+    <p class='text-6xl font-bold text-red-700' aria-hidden='true'>
+      404
+    </p>
+    <h1 class='mt-4 text-4xl font-bold'>Page not found</h1>
+    <p class='mt-4'>Sorry, we couldn't find the page you were looking for.</p>
+    <a
+      href='/'
+      class='mt-8 inline-block rounded-lg bg-red-700 px-6 py-3 font-bold text-white transition-colors hover:bg-red-800'
+    >
+      Back to the home page
+    </a>
+    <p class='mt-10'>
+      Need a plumber? Call Jai on{' '}
+      {phoneNumbers.map((contact, index) => (
+        <>
+          {index > 0 && ' or '}
+          <a
+            href={`tel:${contact.details.replace(/\s/g, '')}`}
+            class='font-bold underline'
+          >
+            {contact.details}
+          </a>
+        </>
+      ))}
+      .
+    </p>
+  </div>
+</Layout>
