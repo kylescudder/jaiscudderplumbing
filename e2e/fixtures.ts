@@ -57,7 +57,9 @@ export const test = base.extend<{ siteGuard: void }>({
       })
       page.on('requestfailed', (request) => {
         if (new URL(request.url()).origin === origin) {
-          problems.push(`request failed: ${request.url()}`)
+          problems.push(
+            `request failed (${request.failure()?.errorText}): ${request.url()}`
+          )
         }
       })
 
