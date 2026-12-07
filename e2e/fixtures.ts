@@ -80,22 +80,40 @@ export async function waitForGallery(page: Page) {
   ).not.toHaveAttribute('ssr')
 }
 
-// A section counts as reached when its heading is on screen and not hidden
-// behind the sticky navigation bar.
-export async function expectHeadingUncovered(heading: Locator) {
-  await expect(heading).toBeInViewport()
+// Waits until the page has stopped scrolling. A smooth scroll can sweep past
+// other sections on its way, so position checks must look at where the page
+// comes to rest, not at a frame on the way there.
+export async function waitForScrollToSettle(page: Page) {
+  let previous: number | undefined
   await expect
-    .poll(() =>
-      heading.evaluate((element) => {
-        const box = element.getBoundingClientRect()
-        const hit = document.elementFromPoint(
-          box.left + box.width / 2,
-          box.top + Math.min(box.height / 2, 8)
-        )
-        return hit !== null && (hit === element || element.contains(hit))
-      })
+    .poll(
+      async () => {
+        const current = await page.evaluate(() => window.scrollY)
+        const settled = current === previous
+        previous = current
+        return settled
+      },
+      { intervals: [150] }
     )
     .toBe(true)
+}
+
+// A section counts as reached when, once scrolling has stopped, its heading
+// is on screen and not hidden behind the sticky navigation bar.
+export async function expectHeadingUncovered(heading: Locator) {
+  await waitForScrollToSettle(heading.page())
+  const position = await heading.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    const hit = document.elementFromPoint(
+      box.left + box.width / 2,
+      box.top + Math.min(box.height / 2, 8)
+    )
+    return {
+      onScreen: box.top >= 0 && box.bottom <= window.innerHeight,
+      uncovered: hit !== null && (hit === element || element.contains(hit))
+    }
+  })
+  expect(position).toEqual({ onScreen: true, uncovered: true })
 }
 
 export async function scrollToBottom(page: Page) {
