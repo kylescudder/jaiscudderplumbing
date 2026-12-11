@@ -8,9 +8,15 @@ import {
 test('the site stays usable when Google Fonts cannot be reached', async ({
   page
 }) => {
-  await page.route('https://fonts.googleapis.com/**', (route) => route.abort())
+  let blockedFontRequests = 0
+  await page.route('https://fonts.googleapis.com/**', (route) => {
+    blockedFontRequests += 1
+    return route.abort()
+  })
 
   await page.goto('/')
+  // The page really asked Google Fonts for its font and was refused.
+  expect(blockedFontRequests).toBeGreaterThan(0)
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'JAI SCUDDER LTD'
   )

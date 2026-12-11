@@ -18,10 +18,11 @@ const notFound = readFileSync(join(root, '404.html'), 'utf8')
 assert(notFound.includes('Page not found'), 'Missing page-not-found page')
 assert(notFound.includes('noindex'), 'Page-not-found page is indexable')
 
+// Use the directory entry's type rather than stat-then-read on the same path.
 function inspect(directory) {
-  for (const name of readdirSync(directory)) {
-    const path = join(directory, name)
-    if (statSync(path).isDirectory()) inspect(path)
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name)
+    if (entry.isDirectory()) inspect(path)
     else if (/\.(html|css|js)$/.test(path)) {
       const content = readFileSync(path, 'utf8')
       for (const [, asset] of content.matchAll(
