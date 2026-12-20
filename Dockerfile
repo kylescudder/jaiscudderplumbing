@@ -9,7 +9,7 @@ COPY public ./public
 COPY deploy/check-site.mjs ./deploy/check-site.mjs
 RUN bun run typecheck && bun run build && bun run check:site
 
-FROM caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+FROM caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
 RUN setcap -r /usr/bin/caddy
 COPY --from=build /app/dist /srv
 COPY Caddyfile /etc/caddy/Caddyfile
