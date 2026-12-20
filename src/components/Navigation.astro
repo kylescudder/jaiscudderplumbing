@@ -3,11 +3,11 @@ import { Image } from 'astro:assets'
 import icon from '../assets/images/headerLogo.svg'
 
 const navItems = [
-  { label: 'Home', href: '#home' },
-  { label: 'Services', href: '#services' },
-  { label: 'Gallery', href: '#gallery' },
-  { label: 'Testimonials', href: '#testimonials' },
-  { label: 'Contact', href: '#contact' }
+  { label: 'Home', href: '/#home' },
+  { label: 'Services', href: '/#services' },
+  { label: 'Gallery', href: '/#gallery' },
+  { label: 'Testimonials', href: '/#testimonials' },
+  { label: 'Contact', href: '/#contact' }
 ]
 ---
 
@@ -36,8 +36,11 @@ const navItems = [
     <div class='md:hidden'>
       <button
         id='mobile-menu-toggle'
-        class='text-gray-800 focus:outline-none'
+        type='button'
+        class='text-gray-800'
         aria-label='Toggle mobile menu'
+        aria-controls='mobile-menu'
+        aria-expanded='false'
       >
         <svg
           xmlns='http://www.w3.org/2000/svg'
@@ -57,13 +60,15 @@ const navItems = [
     </div>
   </div>
 
-  {/* Mobile Menu Overlay */}
+  {/* Mobile Menu Overlay: inert while closed so its links can't be focused */}
   <div
     id='mobile-menu'
+    inert
     class='fixed inset-0 z-40 -translate-x-full transform bg-white transition-transform duration-300 ease-in-out md:hidden'
   >
     <button
       id='mobile-menu-close'
+      type='button'
       class='absolute top-4 right-4 text-2xl'
       aria-label='Close mobile menu'
     >
@@ -85,48 +90,48 @@ const navItems = [
 </nav>
 
 <script>
-  // Smooth Scrolling
-  document
-    .querySelectorAll('a.smooth-scroll, .mobile-nav-link')
-    .forEach((anchor) => {
-      anchor.addEventListener('click', function (e) {
-        e.preventDefault()
-
-        const targetId = anchor.getAttribute('href')
-        const targetElement = targetId && document.querySelector(targetId)
-
-        if (targetElement) {
-          targetElement.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start'
-          })
-
-          // Close mobile menu if open
-          const mobileMenu = document.getElementById('mobile-menu')
-          if (mobileMenu) {
-            mobileMenu.classList.remove('translate-x-0')
-            mobileMenu.classList.add('-translate-x-full')
-          }
-        }
-      })
-    })
-
-  // Mobile Menu Toggle
   const mobileMenuToggle = document.getElementById('mobile-menu-toggle')
   const mobileMenuClose = document.getElementById('mobile-menu-close')
   const mobileMenu = document.getElementById('mobile-menu')
 
-  if (mobileMenuToggle && mobileMenu) {
-    mobileMenuToggle.addEventListener('click', () => {
-      mobileMenu.classList.remove('-translate-x-full')
-      mobileMenu.classList.add('translate-x-0')
-    })
+  function setMobileMenuOpen(open: boolean, restoreFocus = false) {
+    if (!mobileMenu || !mobileMenuToggle) return
+    mobileMenu.classList.toggle('translate-x-0', open)
+    mobileMenu.classList.toggle('-translate-x-full', !open)
+    mobileMenu.toggleAttribute('inert', !open)
+    mobileMenuToggle.setAttribute('aria-expanded', String(open))
+    // preventScroll: focusing the fixed menu or the sticky bar must not move
+    // the page underneath.
+    if (open) mobileMenuClose?.focus({ preventScroll: true })
+    else if (restoreFocus) mobileMenuToggle.focus({ preventScroll: true })
   }
 
-  if (mobileMenuClose && mobileMenu) {
-    mobileMenuClose.addEventListener('click', () => {
-      mobileMenu.classList.remove('translate-x-0')
-      mobileMenu.classList.add('-translate-x-full')
+  // Smooth scrolling to sections on this page. Links to another page (such
+  // as from the page-not-found page back to the home page) navigate normally.
+  document
+    .querySelectorAll<HTMLAnchorElement>('a.smooth-scroll, .mobile-nav-link')
+    .forEach((anchor) => {
+      anchor.addEventListener('click', (event) => {
+        if (anchor.pathname !== window.location.pathname || !anchor.hash) return
+        const targetElement = document.querySelector(anchor.hash)
+        if (!targetElement) return
+
+        event.preventDefault()
+        targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        setMobileMenuOpen(false)
+      })
     })
-  }
+
+  mobileMenuToggle?.addEventListener('click', () => setMobileMenuOpen(true))
+  mobileMenuClose?.addEventListener('click', () =>
+    setMobileMenuOpen(false, true)
+  )
+  document.addEventListener('keydown', (event) => {
+    if (
+      event.key === 'Escape' &&
+      mobileMenuToggle?.getAttribute('aria-expanded') === 'true'
+    ) {
+      setMobileMenuOpen(false, true)
+    }
+  })
 </script>

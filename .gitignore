@@ -1,6 +1,10 @@
 # build output
 dist/
 
+# end-to-end test output
+playwright-report/
+test-results/
+
 # generated types
 .astro/
 
@@ -34,3 +38,7 @@ deployment.json
 .netlify/
 __pycache__/
 *.pyc
+
+playwright-report/
+test-results/
+artifacts/
