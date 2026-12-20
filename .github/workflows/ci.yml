@@ -10,6 +10,7 @@ concurrency:
 
 jobs:
   check:
+    name: Check
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -40,7 +41,7 @@ jobs:
           echo "$status" | grep -q '404 Not Found'
 
   e2e:
-    name: E2E tests
+    name: E2E
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
