@@ -44,6 +44,17 @@ async function expectCurrentPhoto(page: Page, n: number) {
   await expect.poll(() => shownPhoto(page)).toMatch(photo(n))
 }
 
+// react-image-gallery ignores slide clicks for about half a second after a
+// slide starts (its slide duration plus a margin). A click sent as soon as the
+// photo looks settled can be dropped, which made this spec flaky on mobile.
+// Each slide click waits that window out before the next step.
+const SLIDE_SETTLE_MS = 1000
+
+async function clickSlideControl(locator: Locator) {
+  await locator.click()
+  await locator.page().waitForTimeout(SLIDE_SETTLE_MS)
+}
+
 async function openGallery(page: Page, name: string) {
   await page.goto('/')
   await waitForGallery(page)
@@ -64,20 +75,27 @@ for (const { name, photos } of galleries) {
     await expectCurrentPhoto(page, 1)
     await expect(thumbnails(dialog).getByRole('button')).toHaveCount(photos)
 
-    await dialog.getByRole('button', { name: 'Next Slide' }).click()
+    await clickSlideControl(dialog.getByRole('button', { name: 'Next Slide' }))
     await expectCurrentPhoto(page, 2)
-    await dialog.getByRole('button', { name: 'Previous Slide' }).click()
+    await clickSlideControl(
+      dialog.getByRole('button', { name: 'Previous Slide' })
+    )
     await expectCurrentPhoto(page, 1)
     // The photos loop: back from the first is the last, and on again from
     // the last is the first.
-    await dialog.getByRole('button', { name: 'Previous Slide' }).click()
+    await clickSlideControl(
+      dialog.getByRole('button', { name: 'Previous Slide' })
+    )
     await expectCurrentPhoto(page, photos)
-    await dialog.getByRole('button', { name: 'Next Slide' }).click()
+    await clickSlideControl(dialog.getByRole('button', { name: 'Next Slide' }))
     await expectCurrentPhoto(page, 1)
 
-    await thumbnails(dialog)
-      .getByRole('button', { name: 'Go to Slide 3', exact: true })
-      .click()
+    await clickSlideControl(
+      thumbnails(dialog).getByRole('button', {
+        name: 'Go to Slide 3',
+        exact: true
+      })
+    )
     await expectCurrentPhoto(page, 3)
     await checkpoint(page, 'third-photo-selected')
 
