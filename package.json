@@ -44,6 +44,6 @@
   },
   "license": "MIT",
   "overrides": {
-    "@emnapi/runtime": "2.0.0-beta.3"
+    "@emnapi/runtime": "2.0.0-rc.2"
   }
 }
